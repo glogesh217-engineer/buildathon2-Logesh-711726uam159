@@ -1,54 +1,48 @@
-"""
-My Buildathon 2 project (Flask)
-TODO: change this line to your project name
-
-Run (terminal inside the project-flask folder):
-    python app.py
-Then open http://127.0.0.1:8000   (Ctrl+C to stop)
-
-This boilerplate already works: a home page with a form that adds items to a list,
-plus an About page. Replace the example parts with YOUR idea.
-
-Folders:
-    templates/   your HTML pages (base.html = the shared layout)
-    static/      your CSS (and images)
-"""
-from flask import Flask, redirect, render_template, request, url_for
+from flask import Flask, redirect, render_template_string, request, url_for
 
 app = Flask(__name__)
 
-# ---------- Data ----------
-# A simple list instead of a database. It's emptied when the server restarts, which is fine for today.
-# TODO: rename it and store what your app needs (dicts are handy: {"name": ..., "rating": ...})
-items = []
+tasks = []
 
+PAGE = """
+<!doctype html>
+<title>My To-Do List</title>
+<h1>My To-Do List</h1>
 
-# ---------- Pages ----------
-@app.route("/")
+<form method="post">
+    <input name="task" placeholder="Enter a task" required>
+    <button type="submit">Add task</button>
+</form>
+
+<ul>
+{% for task in tasks %}
+    <li>
+        {% if task.done %}<s>{{ task.text }}</s>{% else %}{{ task.text }}{% endif %}
+        <a href="{{ url_for('toggle_task', task_id=loop.index0) }}">
+            {% if task.done %}Undo{% else %}Complete{% endif %}
+        </a>
+    </li>
+{% else %}
+    <li>No tasks yet. Add one above!</li>
+{% endfor %}
+</ul>
+"""
+
+@app.route("/", methods=["GET", "POST"])
 def home():
-    # TODO: pass whatever your page needs to show
-    return render_template("index.html", items=items)
+    if request.method == "POST":
+        text = request.form.get("task", "").strip()
+        if text:
+            tasks.append({"text": text, "done": False})
+        return redirect(url_for("home"))
 
+    return render_template_string(PAGE, tasks=tasks)
 
-@app.route("/add", methods=["POST"])
-def add():
-    # The form's <input name="item"> arrives here
-    item = request.form.get("item", "").strip()
-    if item:
-        items.append(item)
-    return redirect(url_for("home"))   # go back to the home page
-
-
-@app.route("/about")
-def about():
-    return render_template("about.html")
-
-
-# TODO: add your own routes here, for example:
-# @app.route("/stats")
-# def stats():
-#     return render_template("stats.html", ...)
-
+@app.route("/toggle/<int:task_id>")
+def toggle_task(task_id):
+    if 0 <= task_id < len(tasks):
+        tasks[task_id]["done"] = not tasks[task_id]["done"]
+    return redirect(url_for("home"))
 
 if __name__ == "__main__":
-    app.run(debug=True, port=8000)
+    app.run(debug=True)
